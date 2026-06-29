@@ -89,6 +89,11 @@ func (port *mockInboundPort) CreateUser(*inboundUser.CreateUserCommand) (*inboun
 	return &inboundUser.CreateUserResponse{}, response.failsWith
 }
 
+func (port *mockInboundPort) AssignUser(*inboundUser.AssignUserCommand) (*inboundUser.AssignUserResponse, error) {
+	response.Text += "AssignUser"
+	return &inboundUser.AssignUserResponse{}, response.failsWith
+}
+
 var mockPort = new(mockInboundPort)
 var router = NewRouter(inbound.PortMap{
 	inbound.CreateShow:         mockPort,
@@ -102,7 +107,7 @@ var router = NewRouter(inbound.PortMap{
 	inbound.GetAllShows:        mockPort,
 	inbound.CreateUser:         mockPort,
 	inbound.AssignUser:         mockPort,
-}, auth.NewAdminAuth("user", "password"))
+}, auth.NewAdminAuth("user", "password"), auth.NewBearerAuthMiddleware(nil, nil))
 
 func setup() {
 	response = responseMock{Text: "", failsWith: nil}
@@ -199,14 +204,14 @@ func Test_should_serve_routes_with_basic_auth(t *testing.T) {
 		"POST user": {
 			"POST",
 			"/admin/show/some-show-id/user",
-			`{"username":"some-username", "password":"some-password", "role":"Producer"}`,
+			`{"username":"some-username", "password":"some-password", "role":"Producer", "email": "some-email@example.com"}`,
 			"Basic dXNlcjpwYXNzd29yZA==",
 			"PostUser",
 		},
 		"POST user without auth": {
 			"POST",
 			"/admin/show/some-show-id/user",
-			`{"username":"some-username", "role":"Producer"}`,
+			`{"username":"some-username", "role":"Producer, "email": "some-email@example.com""}`,
 			"",
 			"",
 		},
@@ -274,7 +279,6 @@ func Test_should_handle_errors(t *testing.T) {
 }
 
 func Test_should_create_handlers(t *testing.T) {
-	t.Skip("TODO enable after refactoring") //TODO enable after refactoring
 	portMap := inbound.PortMap{
 		inbound.CreateShow:         show.NewCreateShowService(nil),
 		inbound.GetShow:            show.NewGetShowService(nil),
@@ -289,7 +293,10 @@ func Test_should_create_handlers(t *testing.T) {
 		inbound.AssignUser:         user.NewAssignUserService(nil, nil, nil),
 	}
 
-	var handlers = CreateHandlers(portMap, auth.NewAdminAuth("user", "password"))
+	var handlers = CreateHandlers(portMap, auth.NewAdminAuth(
+		"user",
+		"password",
+	), auth.NewBearerAuthMiddleware(nil, nil))
 
 	assert.NotEmpty(t, handlers)
 	assert.Len(t, handlers, len(portMap))

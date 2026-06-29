@@ -19,6 +19,7 @@ Content-Type: application/json
 POST {{host}} /admin/show/{{showId}}/user
 Content-Type: application/json
 
+//  TODO email is missing
 {
   "Username": "the producer",
   "Role": "PRODUCER"

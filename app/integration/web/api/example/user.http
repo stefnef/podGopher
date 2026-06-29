@@ -3,6 +3,7 @@ POST {{host}} /admin/user
 Content-Type: application/json
 Authorization: Basic admin password
 
+# TODO email is missing
 {
   "Username": "the_producer",
   "Role": "PRODUCER",

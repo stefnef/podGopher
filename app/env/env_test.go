@@ -16,11 +16,14 @@ var envValues = []Name{
 	MigrationDir,
 	AdminUser,
 	AdminPassword,
+	MockBearerAuth,
 	CredentialService,
 	OAuth2Domain,
 	OAuth2ClientId,
 	OAuth2ClientSecret,
 	OAuth2Database,
+	OAuth2Audience,
+	OAuth2UsernameClaim,
 }
 
 var envFiles = []string{".env", ".example-env"}
@@ -33,6 +36,22 @@ func Test_should_load_env_files(t *testing.T) {
 			testEnvFile(t)
 		})
 	}
+}
+
+func Test_should_return_boolean_on_getBoolean(t *testing.T) {
+	defer resetEnvVariable(t, MockBearerAuth)
+	err := Load(".env")
+	assert.Nil(t, err)
+	assert.True(t, MockBearerAuth.GetBoolean())
+}
+
+func Test_should_panic_if_boolean_cannot_be_parsed_on_getBoolean(t *testing.T) {
+	defer resetEnvVariable(t, MockBearerAuth)
+	err := Load(".env")
+	assert.Nil(t, err)
+	assert.Panics(t, func() {
+		DBName.GetBoolean()
+	})
 }
 
 func testEnvFile(t *testing.T) {

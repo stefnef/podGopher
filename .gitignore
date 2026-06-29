@@ -31,3 +31,4 @@ go.work.sum
 .idea/
 # .vscode/
 /TODO.md
+/app/integration/web/api/example/http-client.private.env.json

@@ -81,7 +81,7 @@ func Test_should_propagate_error_on_create_user(t *testing.T) {
 		expectedPortResponse error
 	}{
 		`some-error-id`,
-		`{"Role":"Editor", "Username":"some username"}`,
+		`{"Username":"some username", "Email":"some@example.com", "Password": "some password", "isAdmin": false}`,
 		expectedError,
 	}
 
@@ -108,9 +108,12 @@ func Test_should_call_service_on_create_user(t *testing.T) {
 		expectedWebResponse  *userResponseDto
 	}{
 		`some-show-id`,
-		`{"Username":"some username", "Role": "Editor"}`,
+		`{"Username":"some username", "Email":"some@example.com", "Password": "some password", "isAdmin": true }`,
 		&user.CreateUserCommand{
 			Username: "some username",
+			Email:    "some@example.com",
+			Password: "some password",
+			IsAdmin:  true,
 		},
 		&user.CreateUserResponse{
 			Id:       "some-id",
@@ -125,6 +128,7 @@ func Test_should_call_service_on_create_user(t *testing.T) {
 					Role:   domainRole.PRODUCER,
 				},
 			},
+			IsAdmin: true,
 		},
 		&userResponseDto{
 			Id:       "some-id",
@@ -139,6 +143,7 @@ func Test_should_call_service_on_create_user(t *testing.T) {
 					Role:   domainRole.PRODUCER,
 				},
 			},
+			IsAdmin: true,
 		},
 	}
 

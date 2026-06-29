@@ -4,7 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"log"
-	oktaAuth "podGopher/adapter/outbound/credentials/okta/user"
+	oktaAuthValidator "podGopher/adapter/outbound/auth/okta"
+	oktaUserCredential "podGopher/adapter/outbound/credentials/okta/user"
 	repositoryDistribution "podGopher/adapter/outbound/repository/postgres/distribution"
 	repositoryEpisode "podGopher/adapter/outbound/repository/postgres/episode"
 	"podGopher/adapter/outbound/repository/postgres/migration"
@@ -21,6 +22,7 @@ import (
 	"podGopher/integration/web"
 	"podGopher/integration/web/auth"
 
+	"github.com/auth0/go-jwt-middleware/v2/validator"
 	"github.com/gin-gonic/gin"
 	postgresClient "gocloud.dev/postgres"
 )
@@ -63,11 +65,41 @@ func NewApp(environmentFilePath string) *App {
 func (app *App) configureServicesAndWebRouter() {
 	var portMap = app.createPortMap()
 	var adminAuth = app.createAdminAuth()
-	app.router = web.NewRouter(portMap, adminAuth)
+	bearerAuth := app.createBearerAuth()
+	app.router = web.NewRouter(portMap, adminAuth, bearerAuth)
 }
 
 func (app *App) createAdminAuth() auth.AdminAuth {
 	return auth.NewAdminAuth(env.AdminUser.GetValue(), env.AdminPassword.GetValue())
+}
+
+func (app *App) createBearerAuth() auth.BearerAuth {
+	if env.MockBearerAuth.GetBoolean() {
+		return auth.NewBearerAuthMiddleware(
+			func(ctx context.Context, token string) (interface{}, error) {
+				return []string{token}, nil
+			},
+			func(claims interface{}) (string, error) {
+				return claims.([]string)[0], nil
+			},
+		)
+	}
+
+	service, err := oktaAuthValidator.NewOktaValidatorService(
+		env.OAuth2Domain.GetValue(),
+		env.OAuth2Audience.GetValue(),
+		env.OAuth2UsernameClaim.GetValue(),
+	)
+	if err != nil {
+		panic(err)
+	}
+	return auth.NewBearerAuthMiddleware(
+		service.ValidateToken,
+		func(claims interface{}) (string, error) {
+			return claims.(*validator.ValidatedClaims).CustomClaims.(*oktaAuthValidator.CustomClaims).Username,
+				nil
+		},
+	)
 }
 
 func (app *App) Start() {
@@ -108,7 +140,7 @@ type servicePorts struct {
 	getRSSPort                *rss.GetRSSService
 	createUserPort            *user.CreateUserService
 	assignUserPort            *user.AssignUserService
-	createUserCredentialsPort *oktaAuth.OktaUserOutAdapter
+	createUserCredentialsPort *oktaUserCredential.OktaUserOutAdapter
 }
 
 func (s *servicePorts) initShows(repos repositoryOutAdapters) {
@@ -133,7 +165,7 @@ func (s *servicePorts) initRSS(repos repositoryOutAdapters) {
 
 func (s *servicePorts) initCredentialService() {
 	if env.CredentialService.GetValue() == "OAuth2" {
-		s.createUserCredentialsPort = oktaAuth.NewOktaAuthCredentialService(env.OAuth2Domain.GetValue(), env.OAuth2ClientId.GetValue(), env.OAuth2ClientSecret.GetValue())
+		s.createUserCredentialsPort = oktaUserCredential.NewOktaAuthCredentialService(env.OAuth2Domain.GetValue(), env.OAuth2ClientId.GetValue(), env.OAuth2ClientSecret.GetValue())
 	} else if env.CredentialService.GetValue() != "None" {
 		panic("Invalid credential service")
 	}

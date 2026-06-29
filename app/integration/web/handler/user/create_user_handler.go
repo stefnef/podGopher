@@ -3,7 +3,6 @@ package user
 import (
 	"net/http"
 	domainError "podGopher/core/domain/error"
-	"podGopher/core/domain/role"
 	"podGopher/core/port/inbound"
 	"podGopher/core/port/inbound/user"
 	"podGopher/integration/web/auth"
@@ -27,13 +26,9 @@ func (h *CreateUserHandler) Authorize(context *gin.Context) {
 
 type CreateUserRequestDto struct {
 	Username string `json:"username" binding:"required"`
-	Role     string `json:"role" binding:"required"`
-}
-
-type userResponseDto struct {
-	Id        string                `json:"id" binding:"required"`
-	Username  string                `json:"username" binding:"required"`
-	ShowRoles []domainRole.ShowRole `json:"showRoles" binding:"required"`
+	Email    string `json:"email" binding:"required"`
+	Password string `json:"password" binding:"required"`
+	IsAdmin  bool   `json:"isAdmin"`
 }
 
 func (h *CreateUserHandler) GetRoute() *handler.Route {
@@ -62,11 +57,11 @@ func (h *CreateUserHandler) Handle(context *gin.Context) {
 }
 
 func (h *CreateUserHandler) handleCreateUser(context *gin.Context, request *CreateUserRequestDto) {
-	createUserCommand := &user.CreateUserCommand{Username: request.Username}
+	createUserCommand := &user.CreateUserCommand{Username: request.Username, Email: request.Email, Password: request.Password, IsAdmin: request.IsAdmin}
 	if createdUser, err := h.port.CreateUser(createUserCommand); err != nil {
 		_ = context.Error(err)
 	} else {
-		responseDto := userResponseDto{Id: createdUser.Id, Username: createdUser.Username, ShowRoles: createdUser.ShowRoles}
+		responseDto := userResponseDto{Id: createdUser.Id, Username: createdUser.Username, ShowRoles: createdUser.ShowRoles, IsAdmin: createdUser.IsAdmin}
 		context.JSON(http.StatusCreated, responseDto)
 	}
 }

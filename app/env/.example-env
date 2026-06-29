@@ -6,6 +6,7 @@ DBPort:5432
 MigrationDir:adapter/outbound/repository/postgres/migration/files
 AdminUser:admin
 AdminPassword:password
+MockBearerAuth:true
 
 CredentialService:OAuth2
 OAuth2Domain:OAuth2Domain

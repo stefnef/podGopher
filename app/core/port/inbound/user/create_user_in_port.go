@@ -15,6 +15,7 @@ type CreateUserResponse struct {
 	Id        string
 	Username  string
 	ShowRoles []domainRole.ShowRole
+	IsAdmin   bool
 }
 
 type CreateUserPort interface {

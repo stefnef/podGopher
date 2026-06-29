@@ -23,7 +23,8 @@ components:
           examples:
             success:
               value:
-                username: "producer@example.com"
+                username: "the-producer"
+                email: "producer@example.com"
                 password: "some-password"
                 isAdmin: false
 

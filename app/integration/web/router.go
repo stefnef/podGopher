@@ -16,16 +16,16 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func NewRouter(portMap inbound.PortMap, adminAuth auth.AdminAuth) *gin.Engine {
+func NewRouter(portMap inbound.PortMap, adminAuth auth.AdminAuth, bearerAuth auth.BearerAuth) *gin.Engine {
 	router := gin.Default()
-	setHandlers(portMap, router, adminAuth)
+	setHandlers(portMap, router, adminAuth, bearerAuth)
 
 	_ = router.SetTrustedProxies(nil)
 
 	return router
 }
 
-func CreateHandlers(portMap inbound.PortMap, adminAuth auth.AdminAuth) []handler.Handler {
+func CreateHandlers(portMap inbound.PortMap, adminAuth auth.AdminAuth, bearerAuth auth.BearerAuth) []handler.Handler {
 	return []handler.Handler{
 		show.NewCreateShowHandler(portMap),
 		show.NewGetShowHandler(portMap),
@@ -36,12 +36,13 @@ func CreateHandlers(portMap inbound.PortMap, adminAuth auth.AdminAuth) []handler
 		distribution.NewGetDistributionHandler(portMap),
 		distribution.NewUpdateDistributionHandler(portMap),
 		rss.NewGetRSSHandler(portMap),
+		user.NewAssignUserHandler(portMap, bearerAuth),
 		user.NewCreateUserHandler(portMap, adminAuth),
 	}
 }
 
-func setHandlers(portMap inbound.PortMap, router *gin.Engine, adminAuth auth.AdminAuth) {
-	var handlers = CreateHandlers(portMap, adminAuth)
+func setHandlers(portMap inbound.PortMap, router *gin.Engine, adminAuth auth.AdminAuth, bearerAuth auth.BearerAuth) {
+	var handlers = CreateHandlers(portMap, adminAuth, bearerAuth)
 
 	for _, handlerImpl := range handlers {
 		route := handlerImpl.GetRoute()
