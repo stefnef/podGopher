@@ -47,6 +47,7 @@ func (service CreateUserService) CreateUser(command *onCreateUser.CreateUserComm
 		Id:        user.Id,
 		Username:  user.Username,
 		ShowRoles: user.ShowRoles,
+		IsAdmin:   user.IsAdmin,
 	}, nil
 
 }

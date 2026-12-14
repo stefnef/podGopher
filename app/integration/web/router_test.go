@@ -200,29 +200,41 @@ func Test_should_serve_routes_with_basic_auth(t *testing.T) {
 		requestBody             string
 		authHeader              string
 		expectedMockHandlerCall string
+		expectedStatus          int
 	}{
 		"POST user": {
 			"POST",
-			"/admin/show/some-show-id/user",
-			`{"username":"some-username", "password":"some-password", "role":"Producer", "email": "some-email@example.com"}`,
+			"/user",
+			`{"username":"some-username", "password":"some-password", "email":"some-email@example.com", "isAdmin":false}`,
 			"Basic dXNlcjpwYXNzd29yZA==",
 			"PostUser",
+			http.StatusCreated,
 		},
 		"POST user without auth": {
 			"POST",
-			"/admin/show/some-show-id/user",
-			`{"username":"some-username", "role":"Producer, "email": "some-email@example.com""}`,
+			"/user",
+			`{"username":"some-username", "password":"some-password", "email":"some-email@example.com", "isAdmin":false}`,
 			"",
 			"",
+			http.StatusForbidden,
+		},
+		"POST user with invalid auth": {
+			"POST",
+			"/user",
+			`{"username":"some-username", "password":"some-password", "email":"some-email@example.com", "isAdmin":false}`,
+			"Basic aW52YWxpZDpwYXNzd29yZA==",
+			"",
+			http.StatusForbidden,
 		},
 	}
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			setup()
-			doRequestWithBasicAuth(test.method, test.path, test.requestBody, test.authHeader)
+			recorder := doRequestWithBasicAuth(test.method, test.path, test.requestBody, test.authHeader)
 
 			assert.Equal(t, test.expectedMockHandlerCall, response.Text)
+			assert.Equal(t, test.expectedStatus, recorder.Code)
 		})
 	}
 }

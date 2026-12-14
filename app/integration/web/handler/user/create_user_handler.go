@@ -25,10 +25,10 @@ func (h *CreateUserHandler) Authorize(context *gin.Context) {
 }
 
 type CreateUserRequestDto struct {
-	Username string `json:"username" binding:"required"`
-	Email    string `json:"email" binding:"required"`
-	Password string `json:"password" binding:"required"`
-	IsAdmin  bool   `json:"isAdmin"`
+	Username string `json:"username" binding:"required,min=1,max=256"`
+	Email    string `json:"email" binding:"required,min=1"`
+	Password string `json:"password" binding:"required,min=1,max=256"`
+	IsAdmin  *bool  `json:"isAdmin" binding:"required"`
 }
 
 func (h *CreateUserHandler) GetRoute() *handler.Route {
@@ -39,7 +39,7 @@ func NewCreateUserHandler(portMap inbound.PortMap, adminAuth auth.AdminAuth) *Cr
 	return &CreateUserHandler{
 		route: &handler.Route{
 			Method: http.MethodPost,
-			Path:   "/admin/show/:showId/user",
+			Path:   "/user",
 		},
 		port:      portMap[inbound.CreateUser].(user.CreateUserPort),
 		adminAuth: adminAuth,
@@ -47,17 +47,17 @@ func NewCreateUserHandler(portMap inbound.PortMap, adminAuth auth.AdminAuth) *Cr
 }
 
 func (h *CreateUserHandler) Handle(context *gin.Context) {
-	var request *CreateUserRequestDto
+	var request CreateUserRequestDto
 	if err := context.BindJSON(&request); err != nil {
 		context.Abort()
 		return
 	}
 
-	h.handleCreateUser(context, request)
+	h.handleCreateUser(context, &request)
 }
 
 func (h *CreateUserHandler) handleCreateUser(context *gin.Context, request *CreateUserRequestDto) {
-	createUserCommand := &user.CreateUserCommand{Username: request.Username, Email: request.Email, Password: request.Password, IsAdmin: request.IsAdmin}
+	createUserCommand := &user.CreateUserCommand{Username: request.Username, Email: request.Email, Password: request.Password, IsAdmin: *request.IsAdmin}
 	if createdUser, err := h.port.CreateUser(createUserCommand); err != nil {
 		_ = context.Error(err)
 	} else {

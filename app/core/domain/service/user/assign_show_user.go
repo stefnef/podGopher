@@ -30,7 +30,7 @@ func (service AssignUserService) AssignUser(command *onAssignUser.AssignUserComm
 		return nil, err
 	}
 
-	if err = service.saveUserPort.SaveUser(user); err != nil {
+	if err = service.saveUserPort.UpdateUser(user); err != nil {
 		return nil, err
 	}
 

@@ -98,7 +98,7 @@ func Test_should_save_a_new_user(t *testing.T) {
 	assert.NotNil(t, result)
 	assert.IsType(t, (*onCreateUser.CreateUserResponse)(nil), result)
 
-	expectedCreatedUser := &onCreateUser.CreateUserResponse{Id: savedUser.Id, Username: "new-user", ShowRoles: []domainRole.ShowRole{}}
+	expectedCreatedUser := &onCreateUser.CreateUserResponse{Id: savedUser.Id, Username: "new-user", ShowRoles: []domainRole.ShowRole{}, IsAdmin: false}
 	assert.Equal(t, expectedCreatedUser, result)
 
 	assert.Equal(t, expectedSavedUser, mockCreateUserCredentialsAdapter.OnCreateCalledWithUser)
@@ -116,9 +116,11 @@ func Test_should_save_is_admin(t *testing.T) {
 		IsAdmin:  true,
 	}
 
-	_, err := createUserService.CreateUser(command)
+	result, err := createUserService.CreateUser(command)
 
 	assert.Nil(t, err)
+	assert.NotNil(t, result)
+	assert.True(t, result.IsAdmin)
 	assert.True(t, mockCreateUserCredentialsAdapter.OnCreateCalledWithUser.IsAdmin)
 	assert.Equal(t, "some-other-email", mockCreateUserCredentialsAdapter.OnCreateCalledWithEmail)
 	assert.Equal(t, "some-other-password", mockCreateUserCredentialsAdapter.OnCreateCalledWithPassword)

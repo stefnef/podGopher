@@ -18,7 +18,7 @@ func Test_should_implement_CreateEpisodeInPort(t *testing.T) {
 }
 
 func Test_should_throw_error_if_episode_with_name_already_exists(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 
 	mockSaveAndGetEpisodeAdapter.everyExistsByTitleReturns("Test", true)
 
@@ -32,11 +32,11 @@ func Test_should_throw_error_if_episode_with_name_already_exists(t *testing.T) {
 }
 
 func Test_should_propagate_errors_from_adapter_on_create_episode(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 
 	expectedError := errors.New("some error")
 	mockSaveAndGetEpisodeAdapter.withErrorOnSaveEpisode = expectedError
-	mockGetShowAdapter.returnsOnGetOrNilShow["test-show-id"] = &model.Show{Id: "test-show-id"}
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["test-show-id"] = &model.Show{Id: "test-show-id"}
 
 	command := newTestCreateEpisodeCommand("Fake")
 	result, err := createEpisodeService.CreateEpisode(command)
@@ -48,11 +48,11 @@ func Test_should_propagate_errors_from_adapter_on_create_episode(t *testing.T) {
 }
 
 func Test_should_throw_error_if_show_does_not_exist_on_save_episode(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 	command := newTestCreateEpisodeCommand("Test")
 
 	mockSaveAndGetEpisodeAdapter.everyExistsByTitleReturns("Test", false)
-	mockGetShowAdapter.returnsOnGetOrNilShow["test-show-id"] = nil
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["test-show-id"] = nil
 
 	result, err := createEpisodeService.CreateEpisode(command)
 
@@ -63,10 +63,10 @@ func Test_should_throw_error_if_show_does_not_exist_on_save_episode(t *testing.T
 }
 
 func Test_should_save_a_new_episode(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 
 	mockSaveAndGetEpisodeAdapter.everyExistsByTitleReturns("Test", false)
-	mockGetShowAdapter.returnsOnGetOrNilShow["test-show-id"] = &model.Show{Id: "mocked-show-id"}
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["test-show-id"] = &model.Show{Id: "mocked-show-id"}
 	createEpisodeCommand := newTestCreateEpisodeCommand("Test")
 
 	result, err := createEpisodeService.CreateEpisode(createEpisodeCommand)

@@ -8,11 +8,14 @@ import (
 type GetAndSaveUserTestAdapter struct {
 	t                                  *testing.T
 	CalledGet                          int
-	CalledSave                         int //TODO different mock variables needed: CalledSave and CalledAssigned
+	CalledSave                         int
+	CalledUpdate                       int
 	OnSaveCalledWith                   *model.User
+	OnUpdateCalledWith                 *model.User
 	ReturnsOnGetOrNilUserByUsername    map[string]*model.User
 	ReturnsOnGetOrNilUserByUserId      map[string]*model.User
 	WithErrorOnSaveUser                error
+	WithErrorOnUpdateUser              error
 	ReturnsOnExistsByUsername          map[string]bool
 	ReturnsOnExistsByShowIdAndByUserId map[string]bool
 }
@@ -43,14 +46,23 @@ func (a *GetAndSaveUserTestAdapter) ExistsByUsername(username string) (exist boo
 	return a.ReturnsOnExistsByUsername[username]
 }
 
+func (a *GetAndSaveUserTestAdapter) UpdateUser(user *model.User) error {
+	a.CalledUpdate++
+	a.OnUpdateCalledWith = user
+	return a.WithErrorOnSaveUser
+}
+
 func (a *GetAndSaveUserTestAdapter) Init(t *testing.T) {
 	a.t = t
 	a.CalledGet = 0
 	a.CalledSave = 0
+	a.CalledUpdate = 0
 	a.OnSaveCalledWith = nil
+	a.OnUpdateCalledWith = nil
 	a.ReturnsOnGetOrNilUserByUserId = make(map[string]*model.User)
 	a.ReturnsOnGetOrNilUserByUsername = make(map[string]*model.User)
 	a.WithErrorOnSaveUser = nil
+	a.WithErrorOnUpdateUser = nil
 	a.ReturnsOnExistsByUsername = make(map[string]bool)
 	a.ReturnsOnExistsByShowIdAndByUserId = make(map[string]bool)
 }

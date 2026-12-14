@@ -44,11 +44,15 @@ components:
       type: object
       required:
         - username
+        - email
         - password
         - isAdmin
       properties:
         username:
           $ref: "../model/user.yaml#/components/schemas/username"
+        email:
+          type: string
+          minLength: 1
         password:
           $ref: "../model/user.yaml#/components/schemas/password"
         isAdmin:

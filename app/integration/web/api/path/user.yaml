@@ -3,7 +3,7 @@ showRole:
     tags:
       - user
     description: Assign an existing user to a show
-    #TODO add security
+    security: [{bearerHttpAuthentication: []}]
     operationId: assignShowUser
     parameters:
       - $ref: "../parameter/user.yaml#/components/parameters/userId"
@@ -18,7 +18,7 @@ createUser:
     tags:
       - user
     description: Create a new user
-    #TODO add security
+    security: [{basicHttpAuthentication: []}]
     operationId: createUser
     requestBody:
       $ref: "../request/user.yaml#/components/requestBodies/createUserPostBody"

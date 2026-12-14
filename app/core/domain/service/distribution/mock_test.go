@@ -1,8 +1,10 @@
 package distribution
 
 import (
+	"podGopher/adapter/outbound/repository/mock"
 	"podGopher/core/domain/model"
 	onCreateDistribution "podGopher/core/port/inbound/distribution"
+	"testing"
 )
 
 type saveAndGetDistributionTestAdapter struct {
@@ -17,18 +19,9 @@ type saveAndGetDistributionTestAdapter struct {
 	returnsOnGetDistributionOrNil   map[string]*model.Distribution
 }
 
-type getShowTestAdapter struct {
-	called                int
-	returnsOnGetOrNilShow map[string]*model.Show
-}
-
 type getEpisodeTestAdapter struct {
 	called                   int
 	returnsOnGetEpisodeOrNil map[string]*model.Episode
-}
-
-func (a *getShowTestAdapter) GetAllShows() ([]*model.Show, error) {
-	panic("Don't use me")
 }
 
 func newSaveAndGetDistributionTestAdapter() *saveAndGetDistributionTestAdapter {
@@ -58,12 +51,6 @@ func (adapter *saveAndGetDistributionTestAdapter) UpdateDistribution(distributio
 	return nil
 }
 
-func (a *getShowTestAdapter) GetShowOrNil(id string) (*model.Show, error) {
-	a.called++
-	show := a.returnsOnGetOrNilShow[id]
-	return show, nil
-}
-
 func (adapter *saveAndGetDistributionTestAdapter) init() {
 	adapter.calledGet = 0
 	adapter.calledSave = 0
@@ -89,17 +76,6 @@ func (adapter *saveAndGetDistributionTestAdapter) GetDistributionOrNil(id string
 	return adapter.returnsOnGetDistributionOrNil[id], adapter.withErrorOnGetDistributionOrNil
 }
 
-func (a *getShowTestAdapter) init() {
-	a.called = 0
-	a.returnsOnGetOrNilShow = make(map[string]*model.Show)
-}
-
-func newGetShowTestAdapter() *getShowTestAdapter {
-	adapter := &getShowTestAdapter{}
-	adapter.init()
-	return adapter
-}
-
 func newGetEpisodeTestAdapter() *getEpisodeTestAdapter {
 	adapter := &getEpisodeTestAdapter{}
 	adapter.init()
@@ -116,14 +92,14 @@ func (a *getEpisodeTestAdapter) init() {
 	a.returnsOnGetEpisodeOrNil = make(map[string]*model.Episode)
 }
 
-func initAdapter() {
-	mockGetShowAdapter.init()
+func initAdapter(t *testing.T) {
+	mockGetShowAdapter.Init(t)
 	mockGetEpisodeAdapter.init()
 	mockSaveAndGetDistributionAdapter.init()
 }
 
 var mockSaveAndGetDistributionAdapter = newSaveAndGetDistributionTestAdapter()
-var mockGetShowAdapter = newGetShowTestAdapter()
+var mockGetShowAdapter = mock.NewGetShowTestAdapter(nil)
 var mockGetEpisodeAdapter = newGetEpisodeTestAdapter()
 
 func ptrOfString(value string) *string {

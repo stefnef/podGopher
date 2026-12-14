@@ -166,7 +166,9 @@ func (s *servicePorts) initRSS(repos repositoryOutAdapters) {
 func (s *servicePorts) initCredentialService() {
 	if env.CredentialService.GetValue() == "OAuth2" {
 		s.createUserCredentialsPort = oktaUserCredential.NewOktaAuthCredentialService(env.OAuth2Domain.GetValue(), env.OAuth2ClientId.GetValue(), env.OAuth2ClientSecret.GetValue())
-	} else if env.CredentialService.GetValue() != "None" {
+	} else if env.CredentialService.GetValue() == "None" {
+		// TODO create mock handler
+	} else {
 		panic("Invalid credential service")
 	}
 }

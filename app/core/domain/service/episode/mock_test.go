@@ -1,8 +1,10 @@
 package episode
 
 import (
+	"podGopher/adapter/outbound/repository/mock"
 	"podGopher/core/domain/model"
 	onCreateEpisode "podGopher/core/port/inbound/episode"
+	"testing"
 )
 
 type saveAndGetEpisodeTestAdapter struct {
@@ -13,33 +15,6 @@ type saveAndGetEpisodeTestAdapter struct {
 	withErrorOnSaveEpisode     error
 	withErrorOnGetEpisodeOrNil error
 	returnsOnGetEpisodeOrNil   map[string]*model.Episode
-}
-
-type getShowTestAdapter struct {
-	called                int
-	returnsOnGetOrNilShow map[string]*model.Show
-}
-
-func (a *getShowTestAdapter) GetAllShows() ([]*model.Show, error) {
-	panic("Don't use me")
-}
-
-// TODO replace with GetShowTestAdapter in adapter/mock package
-func (a *getShowTestAdapter) GetShowOrNil(id string) (*model.Show, error) {
-	a.called++
-	show := a.returnsOnGetOrNilShow[id]
-	return show, nil
-}
-
-func (a *getShowTestAdapter) init() {
-	a.called = 0
-	a.returnsOnGetOrNilShow = make(map[string]*model.Show)
-}
-
-func newGetShowTestAdapter() *getShowTestAdapter {
-	adapter := &getShowTestAdapter{}
-	adapter.init()
-	return adapter
 }
 
 func newSaveAndGetEpisodeTestAdapter() *saveAndGetEpisodeTestAdapter {
@@ -85,10 +60,10 @@ func (adapter *saveAndGetEpisodeTestAdapter) GetEpisodeOrNil(id string) (*model.
 	return adapter.returnsOnGetEpisodeOrNil[id], adapter.withErrorOnGetEpisodeOrNil
 }
 
-func initAdapter() {
-	mockGetShowAdapter.init()
+func initAdapter(t *testing.T) {
+	mockGetShowAdapter.Init(t)
 	mockSaveAndGetEpisodeAdapter.init()
 }
 
 var mockSaveAndGetEpisodeAdapter = newSaveAndGetEpisodeTestAdapter()
-var mockGetShowAdapter = newGetShowTestAdapter()
+var mockGetShowAdapter = mock.NewGetShowTestAdapter(nil)

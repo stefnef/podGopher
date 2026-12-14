@@ -1,10 +1,13 @@
 package domainRole
 
-import "strings"
+import (
+	"encoding/json"
+	"strings"
+)
 
 type ShowRole struct {
-	ShowId string
-	Role   ROLE
+	ShowId string `json:"showId"`
+	Role   ROLE   `json:"role"`
 }
 type ByRole []ShowRole
 
@@ -24,6 +27,19 @@ type ROLE int
 
 func ValueToRole(name string) ROLE {
 	return valueToRole[strings.ToUpper(name)]
+}
+
+func (r ROLE) MarshalJSON() ([]byte, error) {
+	return json.Marshal(r.Name())
+}
+
+func (r *ROLE) UnmarshalJSON(data []byte) (err error) {
+	var roleValue string
+	if err = json.Unmarshal(data, &roleValue); err != nil {
+		return err
+	}
+	*r = ValueToRole(roleValue)
+	return nil
 }
 
 var roleNames = map[ROLE]string{

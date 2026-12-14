@@ -145,7 +145,9 @@ func (adapter *PostgresUserOutAdapter) GetUserByIdOrNil(id string) (user *model.
     `
 	rows, _ := adapter.db.Query(query, id)
 	defer func(rows *sql.Rows) {
-		_ = rows.Close()
+		if rows != nil {
+			_ = rows.Close()
+		}
 	}(rows)
 
 	return parseUserWithRoles(rows)

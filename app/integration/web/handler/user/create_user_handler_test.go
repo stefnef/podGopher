@@ -2,8 +2,8 @@ package user
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	domainError "podGopher/core/domain/error"
@@ -13,6 +13,7 @@ import (
 	"podGopher/integration/web/auth"
 	"podGopher/integration/web/handler"
 	"podGopher/integration/web/handler/handlerTestSetup"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -64,7 +65,7 @@ func Test_should_return_route_on_create_user(t *testing.T) {
 
 	var expectedRoute = &handler.Route{
 		Method: "POST",
-		Path:   "/admin/show/:showId/user",
+		Path:   "/user",
 	}
 
 	assert.Equal(t, expectedRoute, route)
@@ -76,12 +77,10 @@ func Test_should_propagate_error_on_create_user(t *testing.T) {
 	expectedError := errors.New("some error")
 
 	test := struct {
-		paramShowId          string
 		requestBody          string
 		expectedPortResponse error
 	}{
-		`some-error-id`,
-		`{"Username":"some username", "Email":"some@example.com", "Password": "some password", "isAdmin": false}`,
+		`{"username":"some username", "email":"some@example.com", "password":"some password", "isAdmin": false}`,
 		expectedError,
 	}
 
@@ -97,18 +96,15 @@ func Test_should_propagate_error_on_create_user(t *testing.T) {
 
 func Test_should_call_service_on_create_user(t *testing.T) {
 	defer mockCreateUserService.init()
-	var createUserDto *userResponseDto
 	var context, recorder = handlerTestSetup.GetTestGinContext(t)
 
 	test := struct {
-		webParameterShowId   string
 		webRequestBody       string
 		expectedPortCommand  *user.CreateUserCommand
 		expectedPortResponse *user.CreateUserResponse
-		expectedWebResponse  *userResponseDto
+		expectedRawResponse  string
 	}{
-		`some-show-id`,
-		`{"Username":"some username", "Email":"some@example.com", "Password": "some password", "isAdmin": true }`,
+		`{"username":"some username", "email":"some@example.com", "password":"some password", "isAdmin": true }`,
 		&user.CreateUserCommand{
 			Username: "some username",
 			Email:    "some@example.com",
@@ -130,38 +126,126 @@ func Test_should_call_service_on_create_user(t *testing.T) {
 			},
 			IsAdmin: true,
 		},
-		&userResponseDto{
-			Id:       "some-id",
-			Username: "Mocked Username",
-			ShowRoles: []domainRole.ShowRole{
-				{
-					ShowId: "show-id",
-					Role:   domainRole.EDITOR,
-				},
-				{
-					ShowId: "other-show-id",
-					Role:   domainRole.PRODUCER,
-				},
-			},
-			IsAdmin: true,
-		},
+		`{"id":"some-id","username":"Mocked Username","showRoles":[{"showId":"show-id","role":"EDITOR"},{"showId":"other-show-id","role":"PRODUCER"}],"isAdmin":true}`,
 	}
 
 	mockCreateUserService.returnsOnCreateUser = test.expectedPortResponse
 
 	context.Request = httptest.NewRequest("POST", "/fake", bytes.NewBuffer([]byte(test.webRequestBody)))
-	context.AddParam("showId", test.webParameterShowId)
 
 	createUserHandler.Handle(context)
 
-	var err = json.Unmarshal(recorder.Body.Bytes(), &createUserDto)
-
 	assert.Equal(t, 1, mockCreateUserService.called)
 	assert.Equal(t, test.expectedPortCommand, mockCreateUserService.command)
-	assert.Nil(t, err)
 	assert.Empty(t, context.Errors)
-	assert.Equal(t, test.expectedWebResponse, createUserDto)
+	assert.JSONEq(t, test.expectedRawResponse, recorder.Body.String())
 	assert.Equal(t, http.StatusCreated, recorder.Code)
+}
+
+func Test_should_return_empty_roles_and_false_admin_on_create_user(t *testing.T) {
+	defer mockCreateUserService.init()
+	mockCreateUserService.returnsOnCreateUser = &user.CreateUserResponse{
+		Id:        "some-id",
+		Username:  "new-user",
+		IsAdmin:   false,
+		ShowRoles: []domainRole.ShowRole{},
+	}
+	context, recorder := handlerTestSetup.GetTestGinContext(t)
+	context.Request = httptest.NewRequest(http.MethodPost, "/user", bytes.NewBufferString(
+		`{"username":"new-user","email":"user@example.com","password":"secret","isAdmin":false}`))
+
+	createUserHandler.Handle(context)
+
+	assert.Empty(t, context.Errors)
+	assert.JSONEq(t, `{"id":"some-id","username":"new-user","showRoles":[],"isAdmin":false}`, recorder.Body.String())
+	assert.Equal(t, http.StatusCreated, recorder.Code)
+}
+
+func Test_should_reject_invalid_create_user_requests(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+	}{
+		{"empty object", `{}`},
+		{"null object", `null`},
+		{"missing username", `{"email":"e","password":"p","isAdmin":false}`},
+		{"null username", `{"username":null,"email":"e","password":"p","isAdmin":false}`},
+		{"wrong type username", `{"username":1,"email":"e","password":"p","isAdmin":false}`},
+		{"empty username", `{"username":"","email":"e","password":"p","isAdmin":false}`},
+		{"missing email", `{"username":"u","password":"p","isAdmin":false}`},
+		{"null email", `{"username":"u","email":null,"password":"p","isAdmin":false}`},
+		{"wrong type email", `{"username":"u","email":1,"password":"p","isAdmin":false}`},
+		{"empty email", `{"username":"u","email":"","password":"p","isAdmin":false}`},
+		{"missing password", `{"username":"u","email":"e","isAdmin":false}`},
+		{"null password", `{"username":"u","email":"e","password":null,"isAdmin":false}`},
+		{"wrong type password", `{"username":"u","email":"e","password":1,"isAdmin":false}`},
+		{"empty password", `{"username":"u","email":"e","password":"","isAdmin":false}`},
+		{"missing isAdmin", `{"username":"u","email":"e","password":"p"}`},
+		{"null isAdmin", `{"username":"u","email":"e","password":"p","isAdmin":null}`},
+		{"wrong type isAdmin", `{"username":"u","email":"e","password":"p","isAdmin":"false"}`},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			mockCreateUserService.init()
+			context, recorder := handlerTestSetup.GetTestGinContext(t)
+			context.Request = httptest.NewRequest(http.MethodPost, "/user", bytes.NewBufferString(tc.body))
+
+			createUserHandler.Handle(context)
+
+			assert.Equal(t, http.StatusBadRequest, recorder.Code)
+			assert.Zero(t, mockCreateUserService.called)
+		})
+	}
+}
+
+func Test_should_enforce_username_and_password_length_limits(t *testing.T) {
+	tests := []struct {
+		name           string
+		usernameLength int
+		passwordLength int
+		valid          bool
+	}{
+		{"minimum lengths", 1, 1, true},
+		{"maximum lengths", 256, 256, true},
+		{"username too long", 257, 1, false},
+		{"password too long", 1, 257, false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			mockCreateUserService.init()
+			mockCreateUserService.returnsOnCreateUser = &user.CreateUserResponse{}
+			context, recorder := handlerTestSetup.GetTestGinContext(t)
+			body := fmt.Sprintf(`{"username":%q,"email":"e","password":%q,"isAdmin":false}`,
+				strings.Repeat("u", tc.usernameLength), strings.Repeat("p", tc.passwordLength))
+			context.Request = httptest.NewRequest(http.MethodPost, "/user", bytes.NewBufferString(body))
+
+			createUserHandler.Handle(context)
+
+			if tc.valid {
+				assert.Equal(t, http.StatusCreated, recorder.Code)
+				assert.Equal(t, 1, mockCreateUserService.called)
+			} else {
+				assert.Equal(t, http.StatusBadRequest, recorder.Code)
+				assert.Zero(t, mockCreateUserService.called)
+			}
+		})
+	}
+}
+
+func Test_should_accept_false_for_is_admin(t *testing.T) {
+	defer mockCreateUserService.init()
+	mockCreateUserService.returnsOnCreateUser = &user.CreateUserResponse{}
+	context, recorder := handlerTestSetup.GetTestGinContext(t)
+	context.Request = httptest.NewRequest(http.MethodPost, "/user", bytes.NewBufferString(
+		`{"username":"u","email":"e","password":"p","isAdmin":false}`))
+
+	createUserHandler.Handle(context)
+
+	assert.Equal(t, http.StatusCreated, recorder.Code)
+	assert.Equal(t, 1, mockCreateUserService.called)
+	assert.False(t, mockCreateUserService.command.IsAdmin)
 }
 
 func Test_should_fail_on_missing_credentials(t *testing.T) {

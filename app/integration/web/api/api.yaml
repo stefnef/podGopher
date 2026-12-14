@@ -19,6 +19,13 @@ tags:
   - name: user
     description: podcast user
 
+components:
+  securitySchemes:
+    basicHttpAuthentication:
+      $ref: './security/security.yaml#/components/securitySchemes/basicHttpAuthentication'
+    bearerHttpAuthentication:
+      $ref: './security/security.yaml#/components/securitySchemes/bearerHttpAuthentication'
+
 paths:
   /show:
     $ref: "./path/show.yaml#/show"

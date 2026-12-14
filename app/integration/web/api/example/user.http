@@ -1,13 +1,13 @@
 ### Create a new user
-POST {{host}} /admin/user
+POST {{host}}/user
 Content-Type: application/json
 Authorization: Basic admin password
 
-# TODO email is missing
 {
-  "Username": "the_producer",
-  "Role": "PRODUCER",
-  "Password": "secret-password"
+  "username": "the_producer",
+  "email": "producer@example.com",
+  "password": "secret-password",
+  "isAdmin": false
 }
 
 > {%
@@ -36,13 +36,13 @@ Content-Type: application/json
 %}
 
 ### Assign the user to the show as producer
-POST {{host}} /admin/show/{{showId}}/user
+POST {{host}} /user/{{userId}}/role
 Content-Type: application/json
-Authorization: Basic admin password #TODO this is not basic auth
+Authorization: Bearer {{$auth.token("check")}}
 
 {
-  "Username": "the_producer",
-  "Role": "PRODUCER"
+  "showId": "{{showId}}",
+  "role": "PRODUCER"
 }
 
 > {%

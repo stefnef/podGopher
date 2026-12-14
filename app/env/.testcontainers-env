@@ -4,3 +4,4 @@ DBPassword:password
 AdminUser:admin
 AdminPassword:password
 CredentialService:None
+MockBearerAuth:true
