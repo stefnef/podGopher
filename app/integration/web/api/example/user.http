@@ -62,7 +62,7 @@ Content-Type: application/json
 %}
 
 ### Assign producer user to the show
-POST {{host}} /user/{{userIdProducer}}/role
+POST {{host}}/user/{{userIdProducer}}/role
 Content-Type: application/json
 Authorization: Bearer {{$auth.token("mockAdmin")}}
 
@@ -78,7 +78,7 @@ Authorization: Bearer {{$auth.token("mockAdmin")}}
 %}
 
 ### Assign the editor to the show as producer
-POST {{host}} /user/{{userIdEditor}}/role
+POST {{host}}/user/{{userIdEditor}}/role
 Content-Type: application/json
 Authorization: Bearer {{$auth.token("mockAdmin")}}
 
