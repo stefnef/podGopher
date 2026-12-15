@@ -1,4 +1,10 @@
-### Create a new user
+# Creates 2 users:
+# 1) a producer, who is admin
+# 2) an editor, who is no admin
+
+# Also, creates a show and assigns the two users to the show.
+
+### Create a new user who is admin
 POST {{host}}/user
 Content-Type: application/json
 Authorization: Basic admin password
@@ -6,6 +12,26 @@ Authorization: Basic admin password
 {
   "username": "the_producer",
   "email": "producer@example.com",
+  "password": "secret-password",
+  "isAdmin": true
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 201, "Response status is not 201");
+    });
+
+    client.global.set("userIdProducer", response.body.id)
+%}
+
+### Create a new user who is an editor and no admin
+POST {{host}}/user
+Content-Type: application/json
+Authorization: Basic admin password
+
+{
+  "username": "the_editor",
+  "email": "editor@example.com",
   "password": "secret-password",
   "isAdmin": false
 }
@@ -15,7 +41,7 @@ Authorization: Basic admin password
         client.assert(response.status === 201, "Response status is not 201");
     });
 
-    client.global.set("userId", response.body.id)
+    client.global.set("userIdEditor", response.body.id)
 %}
 
 ### Create a new show
@@ -35,10 +61,10 @@ Content-Type: application/json
     client.global.set("showId", response.body.id)
 %}
 
-### Assign the user to the show as producer
-POST {{host}} /user/{{userId}}/role
+### Assign producer user to the show
+POST {{host}} /user/{{userIdProducer}}/role
 Content-Type: application/json
-Authorization: Bearer {{$auth.token("check")}}
+Authorization: Bearer {{$auth.token("mockAdmin")}}
 
 {
   "showId": "{{showId}}",
@@ -51,3 +77,18 @@ Authorization: Bearer {{$auth.token("check")}}
     });
 %}
 
+### Assign the editor to the show as producer
+POST {{host}} /user/{{userIdEditor}}/role
+Content-Type: application/json
+Authorization: Bearer {{$auth.token("mockAdmin")}}
+
+{
+  "showId": "{{showId}}",
+  "role": "EDITOR"
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 201, "Response status is not 201");
+    });
+%}
