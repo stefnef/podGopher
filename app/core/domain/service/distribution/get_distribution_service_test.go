@@ -18,13 +18,13 @@ func Test_should_implement_GetDistributionInPort(t *testing.T) {
 }
 
 func Test_should_throw_error_if_show_does_not_exist_on_get_distribution(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 	command := &onGetDistribution.GetDistributionCommand{
 		DistributionId: "some-distribution-id",
 		ShowId:         "i-do-not-exist",
 	}
 
-	mockGetShowAdapter.returnsOnGetOrNilShow["i-do-not-exist"] = nil
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["i-do-not-exist"] = nil
 
 	result, err := getDistributionService.GetDistribution(command)
 
@@ -35,11 +35,11 @@ func Test_should_throw_error_if_show_does_not_exist_on_get_distribution(t *testi
 }
 
 func Test_should_propagate_errors_from_adapter_on_get(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 
 	expectedError := errors.New("some error")
 	expectedShow := &model.Show{Id: "mocked-show-id"}
-	mockGetShowAdapter.returnsOnGetOrNilShow["some-show-id"] = expectedShow
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["some-show-id"] = expectedShow
 	mockSaveAndGetDistributionAdapter.withErrorOnGetDistributionOrNil = expectedError
 
 	foundDistribution, err := getDistributionService.GetDistribution(&onGetDistribution.GetDistributionCommand{DistributionId: "id-with-error", ShowId: "some-show-id"})
@@ -51,10 +51,10 @@ func Test_should_propagate_errors_from_adapter_on_get(t *testing.T) {
 }
 
 func Test_should_return_not_found_if_distribution_was_not_found_on_get(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 
 	expectedShow := &model.Show{Id: "mocked-show-id"}
-	mockGetShowAdapter.returnsOnGetOrNilShow["some-show-id"] = expectedShow
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["some-show-id"] = expectedShow
 
 	foundShow, err := getDistributionService.GetDistribution(&onGetDistribution.GetDistributionCommand{DistributionId: "id-with-error", ShowId: "some-show-id"})
 
@@ -65,10 +65,10 @@ func Test_should_return_not_found_if_distribution_was_not_found_on_get(t *testin
 }
 
 func Test_should_return_not_found_if_show_does_not_belong_to_distribution_on_get(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 
 	expectedShow := &model.Show{Id: "mocked-show-id"}
-	mockGetShowAdapter.returnsOnGetOrNilShow["some-show-id"] = expectedShow
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["some-show-id"] = expectedShow
 	mockSaveAndGetDistributionAdapter.returnsOnGetDistributionOrNil["some-id"] = &model.Distribution{ShowId: "other-show-id"}
 
 	foundShow, err := getDistributionService.GetDistribution(&onGetDistribution.GetDistributionCommand{DistributionId: "some-id", ShowId: "some-show-id"})
@@ -80,7 +80,7 @@ func Test_should_return_not_found_if_show_does_not_belong_to_distribution_on_get
 }
 
 func Test_retrieve_distribution_from_repository_on_get(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 
 	expectedDistribution := &model.Distribution{
 		Id:       "some-id",
@@ -97,7 +97,7 @@ func Test_retrieve_distribution_from_repository_on_get(t *testing.T) {
 		Episodes: []string{"episode1", "episode2"},
 	}
 	expectedShow := &model.Show{Id: "mocked-show-id"}
-	mockGetShowAdapter.returnsOnGetOrNilShow["some-show-id"] = expectedShow
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["some-show-id"] = expectedShow
 	mockSaveAndGetDistributionAdapter.returnsOnGetDistributionOrNil["some-id"] = expectedDistribution
 
 	foundDistribution, err := getDistributionService.GetDistribution(&onGetDistribution.GetDistributionCommand{DistributionId: "some-id", ShowId: "some-show-id"})

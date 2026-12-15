@@ -18,7 +18,7 @@ func Test_should_implement_CreateDistributionInPort(t *testing.T) {
 }
 
 func Test_should_throw_error_if_distribution_with_name_already_exists(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 
 	mockSaveAndGetDistributionAdapter.everyExistsByTitleReturns("Test", "Slug", true)
 
@@ -32,11 +32,11 @@ func Test_should_throw_error_if_distribution_with_name_already_exists(t *testing
 }
 
 func Test_should_propagate_errors_from_adapter_on_create_distribution(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 
 	expectedError := errors.New("some error")
 	mockSaveAndGetDistributionAdapter.withErrorOnSaveDistribution = expectedError
-	mockGetShowAdapter.returnsOnGetOrNilShow["test-show-id"] = &model.Show{Id: "test-show-id"}
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["test-show-id"] = &model.Show{Id: "test-show-id"}
 
 	command := newTestCreateDistributionCommand("Fake")
 	result, err := createDistributionService.CreateDistribution(command)
@@ -48,11 +48,11 @@ func Test_should_propagate_errors_from_adapter_on_create_distribution(t *testing
 }
 
 func Test_should_throw_error_if_show_does_not_exist_on_save_distribution(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 	command := newTestCreateDistributionCommand("Test")
 
 	mockSaveAndGetDistributionAdapter.everyExistsByTitleReturns("Test", "Slug", false)
-	mockGetShowAdapter.returnsOnGetOrNilShow["test-show-id"] = nil
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["test-show-id"] = nil
 
 	result, err := createDistributionService.CreateDistribution(command)
 
@@ -63,10 +63,10 @@ func Test_should_throw_error_if_show_does_not_exist_on_save_distribution(t *test
 }
 
 func Test_should_save_a_new_distribution(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 
 	mockSaveAndGetDistributionAdapter.everyExistsByTitleReturns("Test", "Slug", false)
-	mockGetShowAdapter.returnsOnGetOrNilShow["test-show-id"] = &model.Show{Id: "mocked-show-id"}
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["test-show-id"] = &model.Show{Id: "mocked-show-id"}
 	createDistributionCommand := newTestCreateDistributionCommand("Test")
 
 	result, err := createDistributionService.CreateDistribution(createDistributionCommand)

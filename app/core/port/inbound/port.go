@@ -15,4 +15,6 @@ const (
 	GetDistribution
 	UpdateDistribution
 	GetRSS
+	CreateUser
+	AssignUser
 )

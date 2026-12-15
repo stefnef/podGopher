@@ -9,6 +9,7 @@ const (
 	AlreadyExists
 	NotFound
 	DataConflict
+	Authorization
 )
 
 type ModelError struct {
@@ -55,7 +56,26 @@ func NewRSSFeedNotFoundError(id string) *ModelError {
 	return &ModelError{NotFound, context}
 }
 
-func NewUpdateError(reason string) error {
+func NewUpdateError(reason string) *ModelError {
 	context := fmt.Sprintf("update not possible, reason: %v", reason)
 	return &ModelError{DataConflict, context}
+}
+
+func NewUserAlreadyAssignedError(showId string, username string) *ModelError {
+	context := fmt.Sprintf("user with username '%v' already exists for show '%v'", username, showId)
+	return &ModelError{AlreadyExists, context}
+}
+
+func NewUserAlreadyExistsError(username string) *ModelError {
+	context := fmt.Sprintf("user with username '%v' already exists", username)
+	return &ModelError{AlreadyExists, context}
+}
+
+func NewAuthorizationError() *ModelError {
+	return &ModelError{Authorization, "forbidden: unauthorized"}
+}
+
+func NewUserNotFoundError(username string) *ModelError {
+	context := fmt.Sprintf("user with id '%v' does not exist", username)
+	return &ModelError{NotFound, context}
 }

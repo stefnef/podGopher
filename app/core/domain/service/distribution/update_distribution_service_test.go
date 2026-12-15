@@ -52,10 +52,10 @@ func Test_should_throw_error_if_distribution_with_name_already_exists_on_update(
 
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			defer initAdapter()
+			defer initAdapter(t)
 
 			tc.mockEveryExistsByTitleReturns()
-			mockGetShowAdapter.returnsOnGetOrNilShow["test-show-id"] = &model.Show{}
+			mockGetShowAdapter.ReturnsOnGetOrNilShow["test-show-id"] = &model.Show{}
 			mockSaveAndGetDistributionAdapter.returnsOnGetDistributionOrNil["distribution-id"] = &model.Distribution{ShowId: "test-show-id"}
 
 			command := &onUpdateDistribution.UpdateDistributionCommand{
@@ -75,14 +75,14 @@ func Test_should_throw_error_if_distribution_with_name_already_exists_on_update(
 }
 
 func Test_should_throw_error_if_show_does_not_exist_on_update(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 	command := &onUpdateDistribution.UpdateDistributionCommand{
 		ShowId:         "non-existing-show-id",
 		DistributionId: "some-distribution-id",
 	}
 
 	mockSaveAndGetDistributionAdapter.returnsOnGetDistributionOrNil["some-distribution-id"] = &model.Distribution{ShowId: "non-existing-show-id"}
-	mockGetShowAdapter.returnsOnGetOrNilShow["non-existing-show-id"] = nil
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["non-existing-show-id"] = nil
 
 	err := updateDistributionService.UpdateDistribution(command)
 
@@ -93,7 +93,7 @@ func Test_should_throw_error_if_show_does_not_exist_on_update(t *testing.T) {
 }
 
 func Test_should_throw_error_if_show_id_was_not_given_on_update(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 	command := &onUpdateDistribution.UpdateDistributionCommand{
 		ShowId:         "",
 		DistributionId: "distribution-id",
@@ -109,13 +109,13 @@ func Test_should_throw_error_if_show_id_was_not_given_on_update(t *testing.T) {
 }
 
 func Test_should_throw_error_if_distribution_does_not_exist_on_update(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 	command := &onUpdateDistribution.UpdateDistributionCommand{
 		ShowId:         "show-id",
 		DistributionId: "non-existing-distribution-id",
 	}
 
-	mockGetShowAdapter.returnsOnGetOrNilShow["show-id"] = &model.Show{}
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["show-id"] = &model.Show{}
 	mockSaveAndGetDistributionAdapter.returnsOnGetDistributionOrNil["non-existing-distribution-id"] = nil
 
 	err := updateDistributionService.UpdateDistribution(command)
@@ -127,13 +127,13 @@ func Test_should_throw_error_if_distribution_does_not_exist_on_update(t *testing
 }
 
 func Test_should_throw_error_if_distribution_id_was_not_given_on_update(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 	command := &onUpdateDistribution.UpdateDistributionCommand{
 		ShowId:         "show-id",
 		DistributionId: "",
 	}
 
-	mockGetShowAdapter.returnsOnGetOrNilShow["show-id"] = &model.Show{}
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["show-id"] = &model.Show{}
 
 	err := updateDistributionService.UpdateDistribution(command)
 
@@ -144,14 +144,14 @@ func Test_should_throw_error_if_distribution_id_was_not_given_on_update(t *testi
 }
 
 func Test_should_throw_error_if_episode_does_not_exist_on_update(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 	command := &onUpdateDistribution.UpdateDistributionCommand{
 		ShowId:         "show-id",
 		DistributionId: "distribution-id",
 		Episodes:       &[]string{"e-id-first", "e-id-second", "e-id-third"},
 	}
 
-	mockGetShowAdapter.returnsOnGetOrNilShow["show-id"] = &model.Show{}
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["show-id"] = &model.Show{}
 	mockSaveAndGetDistributionAdapter.returnsOnGetDistributionOrNil["distribution-id"] = &model.Distribution{ShowId: "show-id"}
 	mockGetEpisodeAdapter.returnsOnGetEpisodeOrNil["e-id-first"] = &model.Episode{ShowId: "show-id"}
 	mockGetEpisodeAdapter.returnsOnGetEpisodeOrNil["e-id-second"] = nil
@@ -167,14 +167,14 @@ func Test_should_throw_error_if_episode_does_not_exist_on_update(t *testing.T) {
 }
 
 func Test_should_throw_error_if_episode_does_not_belong_to_updated_show_on_update(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 	command := &onUpdateDistribution.UpdateDistributionCommand{
 		ShowId:         "show-id",
 		DistributionId: "distribution-id",
 		Episodes:       &[]string{"e-id"},
 	}
 
-	mockGetShowAdapter.returnsOnGetOrNilShow["show-id"] = &model.Show{}
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["show-id"] = &model.Show{}
 	mockSaveAndGetDistributionAdapter.returnsOnGetDistributionOrNil["distribution-id"] = &model.Distribution{ShowId: "show-id"}
 	mockGetEpisodeAdapter.returnsOnGetEpisodeOrNil["e-id"] = &model.Episode{ShowId: "other-show-id"}
 
@@ -186,13 +186,13 @@ func Test_should_throw_error_if_episode_does_not_belong_to_updated_show_on_updat
 }
 
 func Test_should_throw_error_if_show_does_not_belong_to_distribution_on_update(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 	command := &onUpdateDistribution.UpdateDistributionCommand{
 		ShowId:         "show-id",
 		DistributionId: "distribution-id",
 	}
 
-	mockGetShowAdapter.returnsOnGetOrNilShow["show-id"] = &model.Show{}
+	mockGetShowAdapter.ReturnsOnGetOrNilShow["show-id"] = &model.Show{}
 	mockSaveAndGetDistributionAdapter.returnsOnGetDistributionOrNil["distribution-id"] = &model.Distribution{ShowId: "other-show-id"}
 
 	err := updateDistributionService.UpdateDistribution(command)
@@ -202,7 +202,7 @@ func Test_should_throw_error_if_show_does_not_belong_to_distribution_on_update(t
 }
 
 func Test_should_update_distribution(t *testing.T) {
-	defer initAdapter()
+	defer initAdapter(t)
 
 	tests := map[string]struct {
 		title            *string
@@ -250,7 +250,7 @@ func Test_should_update_distribution(t *testing.T) {
 
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			initAdapter()
+			initAdapter(t)
 
 			command := &onUpdateDistribution.UpdateDistributionCommand{
 				ShowId:         "show-id",
@@ -268,7 +268,7 @@ func Test_should_update_distribution(t *testing.T) {
 				Episodes: tc.expectedEpisodes,
 			}
 
-			mockGetShowAdapter.returnsOnGetOrNilShow["show-id"] = &model.Show{}
+			mockGetShowAdapter.ReturnsOnGetOrNilShow["show-id"] = &model.Show{}
 			mockSaveAndGetDistributionAdapter.returnsOnGetDistributionOrNil["distribution-id"] = oldDistribution
 			mockGetEpisodeAdapter.returnsOnGetEpisodeOrNil["e-id"] = &model.Episode{ShowId: "show-id"}
 			mockGetEpisodeAdapter.returnsOnGetEpisodeOrNil["new-episode-id"] = &model.Episode{ShowId: "show-id"}
