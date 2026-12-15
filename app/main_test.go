@@ -63,7 +63,7 @@ func Test_should_load_credential_service(t *testing.T) {
 		var servicePorts = &servicePorts{}
 		servicePorts.initCredentialService()
 
-		assert.Nil(t, servicePorts.createUserCredentialsPort)
+		assert.NotNil(t, servicePorts.createUserCredentialsPort)
 	})
 
 	t.Run("should throw error on misconfiguration", func(t *testing.T) {

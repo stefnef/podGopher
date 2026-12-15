@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"log"
 	oktaAuthValidator "podGopher/adapter/outbound/auth/okta"
+	userCredentialMock "podGopher/adapter/outbound/credentials/mock"
 	oktaUserCredential "podGopher/adapter/outbound/credentials/okta/user"
 	repositoryDistribution "podGopher/adapter/outbound/repository/postgres/distribution"
 	repositoryEpisode "podGopher/adapter/outbound/repository/postgres/episode"
@@ -21,6 +22,8 @@ import (
 	"podGopher/env"
 	"podGopher/integration/web"
 	"podGopher/integration/web/auth"
+
+	userCredential "podGopher/core/port/outbound/user"
 
 	"github.com/auth0/go-jwt-middleware/v2/validator"
 	"github.com/gin-gonic/gin"
@@ -140,7 +143,7 @@ type servicePorts struct {
 	getRSSPort                *rss.GetRSSService
 	createUserPort            *user.CreateUserService
 	assignUserPort            *user.AssignUserService
-	createUserCredentialsPort *oktaUserCredential.OktaUserOutAdapter
+	createUserCredentialsPort userCredential.CreateUserCredentialsPort
 }
 
 func (s *servicePorts) initShows(repos repositoryOutAdapters) {
@@ -167,7 +170,7 @@ func (s *servicePorts) initCredentialService() {
 	if env.CredentialService.GetValue() == "OAuth2" {
 		s.createUserCredentialsPort = oktaUserCredential.NewOktaAuthCredentialService(env.OAuth2Domain.GetValue(), env.OAuth2ClientId.GetValue(), env.OAuth2ClientSecret.GetValue())
 	} else if env.CredentialService.GetValue() == "None" {
-		// TODO create mock handler
+		s.createUserCredentialsPort = userCredentialMock.NewCreateUserTestAdapter(nil)
 	} else {
 		panic("Invalid credential service")
 	}
