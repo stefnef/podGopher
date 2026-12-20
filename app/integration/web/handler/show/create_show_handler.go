@@ -64,12 +64,11 @@ func (h *CreateShowHandler) Handle(context *gin.Context) {
 		return
 	}
 
-	h.handleCreateShow(context, request)
+	h.handleCreateShow(context, request, username)
 }
 
-func (h *CreateShowHandler) handleCreateShow(context *gin.Context, request *CreateShowRequestDto) {
-	username, _ := context.Get("AssigneeUsername")
-	if createdShow, err := h.port.CreateShow(&show.CreateShowCommand{Title: request.Title, Slug: request.Slug, Username: username.(string)}); err != nil {
+func (h *CreateShowHandler) handleCreateShow(context *gin.Context, request *CreateShowRequestDto, authenticatedUsername string) {
+	if createdShow, err := h.port.CreateShow(&show.CreateShowCommand{Title: request.Title, Slug: request.Slug, Username: authenticatedUsername}); err != nil {
 		_ = context.Error(err)
 	} else {
 		responseDto := showResponseDto{Id: createdShow.Id, Title: createdShow.Title, Slug: createdShow.Slug}
