@@ -3,11 +3,14 @@ show:
     tags:
       - show
     description: Create a new show
+    security: [{bearerHttpAuthentication: []}]
     requestBody:
       $ref: "../request/show.yaml#/components/requestBodies/showPostBody"
     responses:
       201:
         $ref: "../response/show.yaml#/components/responses/showResponse"
+      403:
+        description: The bearer token is missing or invalid, or the authenticated user is not an administrator
 
   get:
     tags:

@@ -27,7 +27,7 @@ func NewRouter(portMap inbound.PortMap, adminAuth auth.AdminAuth, bearerAuth aut
 
 func CreateHandlers(portMap inbound.PortMap, adminAuth auth.AdminAuth, bearerAuth auth.BearerAuth) []handler.Handler {
 	return []handler.Handler{
-		show.NewCreateShowHandler(portMap),
+		show.NewCreateShowHandler(portMap, bearerAuth),
 		show.NewGetShowHandler(portMap),
 		show.NewGetAllShowsHandler(portMap),
 		episode.NewCreateEpisodeHandler(portMap),

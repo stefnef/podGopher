@@ -1,6 +1,7 @@
 # Create a new show
 POST {{host}}/show
 Content-Type: application/json
+Authorization: Bearer {{$auth.token("mockAdmin")}}
 
 {
   "Title": "some-title",

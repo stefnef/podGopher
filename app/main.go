@@ -147,7 +147,7 @@ type servicePorts struct {
 }
 
 func (s *servicePorts) initShows(repos repositoryOutAdapters) {
-	s.createShowPort = show.NewCreateShowService(repos.showRepository)
+	s.createShowPort = show.NewCreateShowService(repos.showRepository, repos.userRepository)
 	s.getShowPort = show.NewGetShowService(repos.showRepository)
 }
 

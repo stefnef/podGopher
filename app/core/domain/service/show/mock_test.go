@@ -5,6 +5,33 @@ import (
 	onCreateShow "podGopher/core/port/inbound/show"
 )
 
+type getUserTestAdapter struct {
+	calledGetUserByUsernameOrNil    int
+	returnsOnGetUserByUsernameOrNil map[string]*model.User
+	errorsOnGetUserByUsernameOrNil  map[string]error
+}
+
+func newGetUserTestAdapter() *getUserTestAdapter {
+	adapter := &getUserTestAdapter{}
+	adapter.init()
+	return adapter
+}
+
+func (adapter *getUserTestAdapter) init() {
+	adapter.calledGetUserByUsernameOrNil = 0
+	adapter.returnsOnGetUserByUsernameOrNil = make(map[string]*model.User)
+	adapter.errorsOnGetUserByUsernameOrNil = make(map[string]error)
+}
+
+func (adapter *getUserTestAdapter) GetUserByIdOrNil(string) (*model.User, error) {
+	return nil, nil
+}
+
+func (adapter *getUserTestAdapter) GetUserByUsernameOrNil(username string) (*model.User, error) {
+	adapter.calledGetUserByUsernameOrNil++
+	return adapter.returnsOnGetUserByUsernameOrNil[username], adapter.errorsOnGetUserByUsernameOrNil[username]
+}
+
 type saveAndGetShowTestAdapter struct {
 	calledSave                   int
 	onSave                       map[string]*model.Show
@@ -83,8 +110,11 @@ func (a *getShowTestAdapter) GetAllShows() ([]*model.Show, error) {
 func initAdapter() {
 	mockGetShowAdapter.init()
 	mockSaveAndGetShowAdapter.init()
+	mockGetUserAdapter.init()
 }
 
 var mockGetShowAdapter = newGetShowTestAdapter()
 
 var mockSaveAndGetShowAdapter = newSaveAndGetShowTestAdapter()
+
+var mockGetUserAdapter = newGetUserTestAdapter()
