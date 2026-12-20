@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"podGopher/core/port/inbound"
 	"podGopher/core/port/inbound/show"
+	"podGopher/integration/web/auth"
 	"podGopher/integration/web/handler"
 	"podGopher/integration/web/handler/handlerTestSetup"
 	"testing"
@@ -36,9 +37,10 @@ func (s *createShowTestService) CreateShow(command *show.CreateShowCommand) (sho
 }
 
 var mockCreateShowService = new(createShowTestService)
+var testCreateShowAuth = auth.NewTestBearerAuthMiddleware()
 var createShowHandler = NewCreateShowHandler(inbound.PortMap{
 	inbound.CreateShow: mockCreateShowService,
-})
+}, testCreateShowAuth)
 
 func Test_should_implement_handler_for_create_show(t *testing.T) {
 	assert.NotNil(t, createShowHandler)
@@ -51,7 +53,7 @@ func Test_should_panic_if_no_port_was_found_on_create_show_handler(t *testing.T)
 	}
 
 	assert.Panics(t, func() {
-		NewCreateShowHandler(invalidPortMap)
+		NewCreateShowHandler(invalidPortMap, testCreateShowAuth)
 	})
 }
 
@@ -79,8 +81,9 @@ func Test_should_call_service_on_create_show(t *testing.T) {
 	}{
 		`{"Title":"some title", "Slug":"some slug"}`,
 		&show.CreateShowCommand{
-			Title: "some title",
-			Slug:  "some slug",
+			Title:    "some title",
+			Slug:     "some slug",
+			Username: "admin",
 		},
 		&show.CreateShowResponse{
 			Id:    "some-id",
@@ -97,6 +100,7 @@ func Test_should_call_service_on_create_show(t *testing.T) {
 	mockCreateShowService.returnsOnCreateShow = test.expectedPortResponse
 
 	context.Request = httptest.NewRequest("POST", "/show", bytes.NewBuffer([]byte(test.webCommand)))
+	context.Set("AssigneeUsername", "admin")
 
 	createShowHandler.Handle(context)
 
@@ -108,6 +112,32 @@ func Test_should_call_service_on_create_show(t *testing.T) {
 	assert.Empty(t, context.Errors)
 	assert.Equal(t, test.expectedWebResponse, createdShowDto)
 	assert.Equal(t, http.StatusCreated, recorder.Code)
+}
+
+func Test_should_pass_authenticated_username_to_create_show_service(t *testing.T) {
+	defer mockCreateShowService.init()
+	context, recorder := handlerTestSetup.GetTestGinContext(t)
+	context.Request = httptest.NewRequest("POST", "/show", bytes.NewBuffer([]byte(`{"Title":"some title", "Slug":"some slug"}`)))
+	context.Set("AssigneeUsername", "admin")
+	mockCreateShowService.returnsOnCreateShow = &show.CreateShowResponse{Id: "some-id", Title: "some title", Slug: "some slug"}
+
+	createShowHandler.Handle(context)
+
+	assert.Equal(t, 1, mockCreateShowService.called)
+	assert.Equal(t, "admin", mockCreateShowService.command.Username)
+	assert.Equal(t, http.StatusCreated, recorder.Code)
+}
+
+func Test_should_reject_create_show_without_authenticated_username(t *testing.T) {
+	defer mockCreateShowService.init()
+	context, recorder := handlerTestSetup.GetTestGinContext(t)
+	context.Request = httptest.NewRequest("POST", "/show", bytes.NewBuffer([]byte(`{"Title":"some title", "Slug":"some slug"}`)))
+	mockCreateShowService.returnsOnCreateShow = &show.CreateShowResponse{Id: "some-id", Title: "some title", Slug: "some slug"}
+
+	createShowHandler.Handle(context)
+
+	assert.Equal(t, 0, mockCreateShowService.called)
+	assert.Equal(t, http.StatusForbidden, recorder.Code)
 }
 
 func Test_should_propagate_error_on_create_show(t *testing.T) {
@@ -126,6 +156,7 @@ func Test_should_propagate_error_on_create_show(t *testing.T) {
 	mockCreateShowService.failsWith = test.expectedPortResponse
 
 	context.Request = httptest.NewRequest("POST", "/show", bytes.NewBuffer([]byte(test.requestBody)))
+	context.Set("AssigneeUsername", "admin")
 
 	createShowHandler.Handle(context)
 
@@ -144,6 +175,7 @@ func Test_abort_if_dto_is_invalid_on_create_show(t *testing.T) {
 	}
 
 	context.Request = httptest.NewRequest("POST", "/show", bytes.NewBuffer([]byte(test.webCommand)))
+	context.Set("AssigneeUsername", "admin")
 
 	createShowHandler.Handle(context)
 

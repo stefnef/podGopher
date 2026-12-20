@@ -1,8 +1,9 @@
 package show
 
 type CreateShowCommand struct {
-	Title string
-	Slug  string
+	Title    string
+	Slug     string
+	Username string
 }
 
 type CreateShowResponse struct {

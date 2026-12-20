@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -95,6 +96,14 @@ func (port *mockInboundPort) AssignUser(*inboundUser.AssignUserCommand) (*inboun
 }
 
 var mockPort = new(mockInboundPort)
+var testBearerAuth = auth.NewBearerAuthMiddleware(func(_ context.Context, token string) (interface{}, error) {
+	if token != "valid-token" {
+		return nil, errors.New("invalid token")
+	}
+	return "admin", nil
+}, func(claims interface{}) (string, error) {
+	return claims.(string), nil
+})
 var router = NewRouter(inbound.PortMap{
 	inbound.CreateShow:         mockPort,
 	inbound.GetShow:            mockPort,
@@ -107,7 +116,7 @@ var router = NewRouter(inbound.PortMap{
 	inbound.GetAllShows:        mockPort,
 	inbound.CreateUser:         mockPort,
 	inbound.AssignUser:         mockPort,
-}, auth.NewAdminAuth("user", "password"), auth.NewBearerAuthMiddleware(nil, nil))
+}, auth.NewAdminAuth("user", "password"), testBearerAuth)
 
 func setup() {
 	response = responseMock{Text: "", failsWith: nil}
@@ -186,9 +195,35 @@ func Test_should_serve_routes(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			setup()
-			doRequest(test.method, test.path, test.requestBody)
+			if test.method == http.MethodPost && test.path == "/show" {
+				doRequestWithAuthorization(test.method, test.path, test.requestBody, "Bearer valid-token")
+			} else {
+				doRequest(test.method, test.path, test.requestBody)
+			}
 
 			assert.Equal(t, test.expectedMockHandlerCall, response.Text)
+		})
+	}
+}
+
+func Test_should_require_bearer_auth_for_show_creation(t *testing.T) {
+	tests := map[string]struct {
+		authorization  string
+		expectedCall   string
+		expectedStatus int
+	}{
+		"missing bearer token": {"", "", http.StatusForbidden},
+		"invalid bearer token": {"Bearer invalid-token", "", http.StatusForbidden},
+		"valid bearer token":   {"Bearer valid-token", "CreateShow", http.StatusCreated},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			setup()
+			recorder := doRequestWithAuthorization(http.MethodPost, "/show", exampleRequests["postShow"], test.authorization)
+
+			assert.Equal(t, test.expectedCall, response.Text)
+			assert.Equal(t, test.expectedStatus, recorder.Code)
 		})
 	}
 }
@@ -282,7 +317,7 @@ func Test_should_handle_errors(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			response.failsWith = test.err
 
-			recorder := doRequest("POST", "/show", exampleRequests["postShow"])
+			recorder := doRequestWithAuthorization("POST", "/show", exampleRequests["postShow"], "Bearer valid-token")
 
 			assert.Equal(t, test.expectedCode, recorder.Code)
 			assert.Contains(t, recorder.Body.String(), test.expectedMsg)
@@ -292,7 +327,7 @@ func Test_should_handle_errors(t *testing.T) {
 
 func Test_should_create_handlers(t *testing.T) {
 	portMap := inbound.PortMap{
-		inbound.CreateShow:         show.NewCreateShowService(nil),
+		inbound.CreateShow:         show.NewCreateShowService(nil, nil),
 		inbound.GetShow:            show.NewGetShowService(nil),
 		inbound.GetAllShows:        show.NewGetShowService(nil),
 		inbound.CreateEpisode:      episode.NewCreateEpisodeService(nil, nil),
@@ -315,16 +350,19 @@ func Test_should_create_handlers(t *testing.T) {
 }
 
 func doRequest(method string, url string, requestBody string) *httptest.ResponseRecorder {
+	return doRequestWithAuthorization(method, url, requestBody, "")
+}
+
+func doRequestWithAuthorization(method string, url string, requestBody string, authorization string) *httptest.ResponseRecorder {
 	recorder := httptest.NewRecorder()
 	req, _ := http.NewRequest(method, url, bytes.NewBuffer([]byte(requestBody)))
+	if authorization != "" {
+		req.Header.Set("Authorization", authorization)
+	}
 	router.ServeHTTP(recorder, req)
 	return recorder
 }
 
 func doRequestWithBasicAuth(method string, url string, requestBody string, authHeader string) *httptest.ResponseRecorder {
-	recorder := httptest.NewRecorder()
-	req, _ := http.NewRequest(method, url, bytes.NewBuffer([]byte(requestBody)))
-	req.Header.Set("Authorization", authHeader)
-	router.ServeHTTP(recorder, req)
-	return recorder
+	return doRequestWithAuthorization(method, url, requestBody, authHeader)
 }

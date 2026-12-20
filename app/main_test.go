@@ -3,14 +3,18 @@ package main
 import (
 	"bytes"
 	"database/sql"
+	"io"
 	"net/http"
 	"os"
 	oktaAuth "podGopher/adapter/outbound/credentials/okta/user"
 	"podGopher/adapter/outbound/repository/postgres/postgresTestSetup"
+	repositoryUser "podGopher/adapter/outbound/repository/postgres/user"
+	"podGopher/core/domain/model"
 	"podGopher/env"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -28,15 +32,28 @@ func Test_should_load_context(t *testing.T) {
 	defer postgresTestSetup.Teardown(t, db)
 	defer app.Stop()
 
+	userRepository := repositoryUser.NewPostgresUserRepository(db)
+	err := userRepository.SaveUser(&model.User{Id: uuid.NewString(), Username: "admin", IsAdmin: true})
+	assert.NoError(t, err)
+
 	go app.Start()
 	time.Sleep(100 * time.Millisecond)
 
 	t.Run("should add a show", func(t *testing.T) {
 		postShowRequest := `{"Title":"some title", "Slug":"some slug"}`
-		response, err := http.Post("http://localhost:3000/show", "application/json", bytes.NewBuffer([]byte(postShowRequest)))
+		request, err := http.NewRequest(http.MethodPost, "http://localhost:3000/show", bytes.NewBuffer([]byte(postShowRequest)))
 		if err != nil {
 			t.Fatal(err)
 		}
+		request.Header.Set("Authorization", "Bearer admin")
+		request.Header.Set("Content-Type", "application/json")
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func(Body io.ReadCloser) {
+			_ = Body.Close()
+		}(response.Body)
 		assert.Equal(t, http.StatusCreated, response.StatusCode)
 	})
 }
